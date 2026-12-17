@@ -33,11 +33,21 @@ describe('compareDeals', () => {
     expect(order(tie, 'discount')).toEqual(['large', 'small'])
   })
 
-  it('sorts by saving, price and rating', () => {
+  it('sorts by saving, package price and rating', () => {
     expect(order(deals, 'saving')).toEqual(['pricey', 'mid', 'cheap'])
     expect(order(deals, 'priceAsc')).toEqual(['cheap', 'mid', 'pricey'])
     expect(order(deals, 'priceDesc')).toEqual(['pricey', 'mid', 'cheap'])
     expect(order(deals, 'rating')).toEqual(['pricey', 'cheap', 'mid'])
+  })
+
+  it('sorts by normalized unit price and puts unknown units last', () => {
+    const packageDeals = [
+      { ...deal('heavy', 100, 100), unit: '1кг' },
+      { ...deal('light', 30, 30), unit: '500г' },
+      { ...deal('unknown', 1, 1), unit: '' },
+    ]
+
+    expect(order(packageDeals, 'unitPriceAsc')).toEqual(['light', 'heavy', 'unknown'])
   })
 
   it('falls back to the discount order for an unknown key', () => {

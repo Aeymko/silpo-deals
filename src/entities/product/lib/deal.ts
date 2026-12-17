@@ -22,6 +22,34 @@ export interface Deal extends Product {
   discount: number
 }
 
+export interface UnitPrice {
+  value: number
+  unit: '100 г' | '1 л' | 'шт'
+}
+
+export function unitPriceFor(price: number, ratio: string): UnitPrice | null {
+  const normalized = ratio.toLowerCase().replace(/\s/g, '').replace(',', '.').replace(/[x×х]/g, '*')
+  if (normalized === 'шт') return { value: price, unit: 'шт' }
+
+  const match = /^(?:(\d+(?:\.\d+)?)\*)?(\d+(?:\.\d+)?)(г|кг|мл|л|шт)$/.exec(normalized)
+  if (!match) return null
+
+  const multiplier = Number(match[1] ?? 1)
+  const amount = Number(match[2]) * multiplier
+  const sourceUnit = match[3]
+  if (!Number.isFinite(amount) || amount <= 0) return null
+
+  if (sourceUnit === 'г' || sourceUnit === 'кг') {
+    const grams = sourceUnit === 'кг' ? amount * 1000 : amount
+    return { value: (price / grams) * 100, unit: '100 г' }
+  }
+  if (sourceUnit === 'мл' || sourceUnit === 'л') {
+    const milliliters = sourceUnit === 'л' ? amount * 1000 : amount
+    return { value: (price / milliliters) * 1000, unit: '1 л' }
+  }
+  return { value: price / amount, unit: 'шт' }
+}
+
 export const toProduct = (dto: ProductDto): Product => ({
   id: dto.id,
   title: dto.title,

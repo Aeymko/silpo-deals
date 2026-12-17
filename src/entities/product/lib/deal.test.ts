@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProductDto } from '@/shared/api/silpo'
-import { discountTone, toDeal, toProduct } from './deal'
+import { discountTone, toDeal, toProduct, unitPriceFor } from './deal'
 
 const dto = (overrides: Partial<ProductDto> = {}): ProductDto => ({
   id: 'p1',
@@ -31,6 +31,24 @@ describe('toDeal', () => {
 
     expect(product.price).toBe(99.9)
     expect(product.oldPrice).toBe(199.9)
+  })
+})
+
+describe('unitPriceFor', () => {
+  it.each([
+    [139, '200г', 69.5, '100 г'],
+    [120, '0,5л', 240, '1 л'],
+    [79.99, '40шт', 1.99975, 'шт'],
+    [100, '32*1,65г', 189.3939393939394, '100 г'],
+    [45, '1кг', 4.5, '100 г'],
+  ])('normalizes %s грн for %s', (price, ratio, value, unit) => {
+    expect(unitPriceFor(price, ratio)).toEqual({ value: expect.closeTo(value), unit })
+  })
+
+  it('handles a single item and unsupported formats', () => {
+    expect(unitPriceFor(25, 'шт')).toEqual({ value: 25, unit: 'шт' })
+    expect(unitPriceFor(25, '')).toBeNull()
+    expect(unitPriceFor(25, '1 упаковка')).toBeNull()
   })
 })
 

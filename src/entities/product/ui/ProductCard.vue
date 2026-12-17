@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { SearchX, Star } from '@lucide/vue'
-import { ref } from 'vue'
+import { SearchX, Weight } from '@lucide/vue'
+import { computed, ref } from 'vue'
 import { productImageUrl, productPageUrl } from '@/shared/api/silpo'
 import { formatMoney } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
-import { type Deal, discountTone } from '../lib/deal'
+import { type Deal, discountTone, unitPriceFor } from '../lib/deal'
 
-defineProps<{
+const props = defineProps<{
   deal: Deal
   labels: string[]
 }>()
 
 const imageFailed = ref(false)
+const unitPrice = computed(() => unitPriceFor(props.deal.price, props.deal.unit))
 </script>
 
 <template>
@@ -80,9 +81,14 @@ const imageFailed = ref(false)
       <h3 class="mt-1 line-clamp-2 min-h-10 text-sm leading-5">{{ deal.title }}</h3>
       <div class="text-muted-foreground mt-auto flex items-center justify-between gap-2 pt-1 text-xs">
         <span>{{ deal.unit }}</span>
-        <span v-if="deal.rating" class="inline-flex items-center gap-1">
-          <Star class="size-3.5 fill-amber-400 text-amber-400" />
-          {{ deal.rating }}
+        <span
+          v-if="unitPrice"
+          class="inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
+          :title="`Ціна за ${unitPrice.unit}`"
+        >
+          <Weight class="text-primary size-3.5" />
+          {{ formatMoney(unitPrice.value) }}
+          грн/{{ unitPrice.unit }}
         </span>
       </div>
     </div>
