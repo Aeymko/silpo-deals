@@ -1,4 +1,6 @@
 export {
+  type AllQuery,
+  type CatalogMode,
   deliveryTypeFor,
   getBranches,
   getCategories,
@@ -6,6 +8,7 @@ export {
   getPromotionFilters,
   PAGE_SIZE,
   type ProductsQuery,
+  type PromoQuery,
   productImageUrl,
   productPageUrl,
   productsUrl,

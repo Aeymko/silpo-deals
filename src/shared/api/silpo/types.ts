@@ -16,6 +16,7 @@ export interface ProductDto {
   ratio?: string | null
   displayRatio?: string | null
   brandTitle?: string | null
+  isTobacco?: boolean | null
   promotions?: { id: string }[] | null
   guestProductRating?: number | null
   guestProductRatingCount?: number | null

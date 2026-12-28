@@ -24,7 +24,12 @@ const chips = computed<PromotionFacet[]>(() =>
       variant="solid"
       :pressed="selectedPromotions.includes(chip.code)"
       :count="chip.total"
-      @click="togglePromotion(chip.code)"
+      @click="
+        togglePromotion(
+          chip.code,
+          chips.map((c) => c.code),
+        )
+      "
     >
       {{ chip.title }}
     </TogglePill>

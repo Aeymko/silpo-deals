@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type Deal, toDeal } from '@/entities/product'
 import { compareDeals } from './sort'
 
-const deal = (id: string, price: number, oldPrice: number, rating: number | null = null): Deal =>
+const deal = (id: string, price: number, oldPrice: number, rating: number | null = null, unit = ''): Deal =>
   toDeal({
     id,
     title: id,
@@ -12,7 +12,7 @@ const deal = (id: string, price: number, oldPrice: number, rating: number | null
     section: '',
     price,
     oldPrice,
-    unit: '',
+    unit,
     promotions: [],
     rating,
     ratingCount: 0,
@@ -42,9 +42,9 @@ describe('compareDeals', () => {
 
   it('sorts by normalized unit price and puts unknown units last', () => {
     const packageDeals = [
-      { ...deal('heavy', 100, 100), unit: '1кг' },
-      { ...deal('light', 30, 30), unit: '500г' },
-      { ...deal('unknown', 1, 1), unit: '' },
+      deal('heavy', 100, 100, null, '1кг'),
+      deal('light', 30, 30, null, '500г'),
+      deal('unknown', 1, 1),
     ]
 
     expect(order(packageDeals, 'unitPriceAsc')).toEqual(['light', 'heavy', 'unknown'])

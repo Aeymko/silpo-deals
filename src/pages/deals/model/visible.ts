@@ -1,11 +1,12 @@
 import { refDebounced } from '@vueuse/core'
 import { computed } from 'vue'
 import { categoryOf } from '@/entities/category'
-import { type Deal, deals } from '@/entities/product'
+import { type Deal, deals, loadedQuery } from '@/entities/product'
 import { selectedCategory } from '@/features/filter-category'
 import { minDiscount } from '@/features/filter-discount'
 import { matchesSearch, searchQuery, searchTerms } from '@/features/search-deals'
 import { compareDeals, sortKey } from '@/features/sort-deals'
+import { catalogMode } from '@/features/switch-mode'
 
 export interface VisibleDealsOptions {
   search: string
@@ -29,13 +30,16 @@ export function selectVisibleDeals(list: readonly Deal[], options: VisibleDealsO
 
 export function useVisibleDeals() {
   const search = refDebounced(searchQuery, 150)
-  return computed(() =>
-    selectVisibleDeals(deals.value, {
+  return computed(() => {
+    // Until the other mode arrives, the products of the previous one must not pass for it.
+    if (loadedQuery.value?.mode !== catalogMode.value) return []
+    return selectVisibleDeals(deals.value, {
       search: search.value ?? '',
-      minDiscount: minDiscount.value,
+      // The threshold has no control among all products, where it would hide every regular price.
+      minDiscount: catalogMode.value === 'promo' ? minDiscount.value : 0,
       category: selectedCategory.value,
       categoryOf,
       sortKey: sortKey.value,
-    }),
-  )
+    })
+  })
 }

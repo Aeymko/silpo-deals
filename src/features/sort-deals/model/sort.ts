@@ -1,5 +1,5 @@
 import { useStorage } from '@vueuse/core'
-import { type Deal, unitPriceFor } from '@/entities/product'
+import type { Deal } from '@/entities/product'
 import { STORAGE_PREFIX } from '@/shared/config'
 
 export type SortKey = 'discount' | 'saving' | 'priceAsc' | 'priceDesc' | 'rating' | 'unitPriceAsc'
@@ -7,11 +7,9 @@ export type SortKey = 'discount' | 'saving' | 'priceAsc' | 'priceDesc' | 'rating
 type Comparator = (a: Deal, b: Deal) => number
 
 const compareUnitPrice: Comparator = (a, b) => {
-  const aPrice = unitPriceFor(a.price, a.unit)
-  const bPrice = unitPriceFor(b.price, b.unit)
-  if (!aPrice) return bPrice ? 1 : 0
-  if (!bPrice) return -1
-  return aPrice.value - bPrice.value || a.price - b.price
+  if (!a.unitPrice) return b.unitPrice ? 1 : 0
+  if (!b.unitPrice) return -1
+  return a.unitPrice.value - b.unitPrice.value || a.price - b.price
 }
 
 const COMPARATORS: Record<SortKey, Comparator> = {

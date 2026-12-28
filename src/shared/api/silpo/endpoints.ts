@@ -9,11 +9,24 @@ const SITE_PRODUCT_ROOT = 'https://silpo.ua/product/'
 /** The API silently caps `limit` at 100. */
 export const PAGE_SIZE = 100
 
-export interface ProductsQuery {
+interface BaseQuery {
   branchId: string
-  promotions: string[]
   inStock: boolean
 }
+
+/** Every promo product of the branch; an empty `promotions` list means any promotion. */
+export interface PromoQuery extends BaseQuery {
+  mode: 'promo'
+  promotions: string[]
+}
+
+/** The whole assortment of the branch, regular prices included. */
+export interface AllQuery extends BaseQuery {
+  mode: 'all'
+}
+
+export type ProductsQuery = PromoQuery | AllQuery
+export type CatalogMode = ProductsQuery['mode']
 
 const branchUrl = (branchId: string) => `${API_ROOT}/branches/${encodeURIComponent(branchId)}`
 
@@ -21,7 +34,8 @@ const branchUrl = (branchId: string) => `${API_ROOT}/branches/${encodeURICompone
 export const deliveryTypeFor = (branchId: string) =>
   branchId === ONLINE_BRANCH_ID ? 'DeliveryHome' : 'SelfPickup'
 
-export function productsUrl({ branchId, promotions, inStock }: ProductsQuery, offset: number) {
+export function productsUrl(query: ProductsQuery, offset: number) {
+  const { branchId, inStock } = query
   const params = new URLSearchParams({
     limit: String(PAGE_SIZE),
     offset: String(offset),
@@ -29,9 +43,12 @@ export function productsUrl({ branchId, promotions, inStock }: ProductsQuery, of
     includeChildCategories: 'true',
     sortBy: 'popularity',
     sortDirection: 'desc',
-    mustHavePromotion: 'true',
+    // The API rejects a request without any scope, so the flag is always sent.
+    mustHavePromotion: String(query.mode === 'promo'),
   })
-  if (promotions.length) params.set('filters[promotion]', promotions.join(','))
+  if (query.mode === 'promo' && query.promotions.length) {
+    params.set('filters[promotion]', query.promotions.join(','))
+  }
   if (inStock) params.set('inStock', 'true')
   return `${branchUrl(branchId)}/products?${params}`
 }

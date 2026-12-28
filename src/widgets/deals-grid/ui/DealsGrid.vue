@@ -2,18 +2,11 @@
 import { ArrowUp, SearchX } from '@lucide/vue'
 import { useWindowScroll } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import {
-  type Deal,
-  deals,
-  loadError,
-  loadedAt,
-  loading,
-  ProductCard,
-  ProductCardSkeleton,
-} from '@/entities/product'
+import { type Deal, deals, loadError, loadedAt, ProductCard, ProductCardSkeleton } from '@/entities/product'
 import { promotionTitles } from '@/entities/promotion'
 import { MinDiscountSlider } from '@/features/filter-discount'
 import { InStockSwitch } from '@/features/toggle-in-stock'
+import type { CatalogMode } from '@/shared/api/silpo'
 import { formatTime, pluralUk } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -23,15 +16,18 @@ const BATCH = 120
 const props = defineProps<{
   /** Deals after filtering and sorting. */
   items: Deal[]
+  mode: CatalogMode
+  /** The requested products are still on their way. */
+  pending: boolean
 }>()
 
 const limit = ref(BATCH)
 const shown = computed(() => props.items.slice(0, limit.value))
-const showSkeleton = computed(() => loading.value && !deals.value.length)
+const showSkeleton = computed(() => props.pending && !props.items.length)
 
 const status = computed(() => {
   if (loadError.value) return `Не вдалося завантажити дані: ${loadError.value}`
-  if (loading.value) return 'Завантаження…'
+  if (props.pending) return 'Завантаження…'
   if (loadedAt.value === null) return ''
   const n = props.items.length
   const parts = [`${n} ${pluralUk(n, ['товар', 'товари', 'товарів'])}`]
@@ -40,8 +36,12 @@ const status = computed(() => {
   return parts.join(' · ')
 })
 
+/** Shown first: this price may not apply at the till. */
+const ONLINE_ONLY = 'only_online'
+
 const labelsFor = (deal: Deal) =>
-  deal.promotions
+  [...deal.promotions]
+    .sort((a, b) => Number(b === ONLINE_ONLY) - Number(a === ONLINE_ONLY))
     .map((code) => promotionTitles.value[code])
     .filter((title): title is string => Boolean(title))
     .slice(0, 2)
@@ -87,7 +87,9 @@ const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
   <section id="deals" class="scroll-mt-20">
     <div class="flex flex-wrap items-end gap-x-4 gap-y-3 pt-7 pb-4">
       <div class="flex flex-col gap-0.5">
-        <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Акції</h2>
+        <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
+          {{ mode === 'promo' ? 'Акції' : 'Усі товари' }}
+        </h2>
         <span
           :class="cn('min-h-5 text-sm', loadError ? 'text-destructive' : 'text-muted-foreground')"
           role="status"
@@ -97,7 +99,7 @@ const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
       </div>
       <div class="flex-1" />
       <div class="glass bg-glass flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[1.75rem] px-5 py-2.5">
-        <MinDiscountSlider />
+        <MinDiscountSlider v-if="mode === 'promo'" />
         <InStockSwitch />
       </div>
     </div>
@@ -111,12 +113,18 @@ const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
       <template v-else>
         <ProductCard v-for="deal in shown" :key="deal.id" :deal="deal" :labels="labelsFor(deal)" />
         <div
-          v-if="loadedAt !== null && !items.length"
+          v-if="loadedAt !== null && !loadError && !items.length"
           class="glass-surface bg-glass col-span-full flex flex-col items-center gap-2 rounded-[1.75rem] py-20 text-center"
         >
           <SearchX class="text-muted-foreground size-10" />
           <p class="font-medium">Нічого не знайдено</p>
-          <p class="text-muted-foreground text-sm">Спробуй змінити фільтри або зменшити поріг знижки</p>
+          <p class="text-muted-foreground text-sm">
+            {{
+              mode === 'promo'
+                ? 'Спробуй змінити фільтри або зменшити поріг знижки'
+                : 'Спробуй змінити пошук або вибрати іншу категорію'
+            }}
+          </p>
         </div>
       </template>
     </div>

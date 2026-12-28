@@ -20,6 +20,8 @@ export interface Deal extends Product {
   saving: number
   /** Percentage off the regular price, unrounded so sorting stays exact. */
   discount: number
+  /** Price per 100 g, litre or piece, precomputed because sorting reads it many times. */
+  unitPrice: UnitPrice | null
 }
 
 export interface UnitPrice {
@@ -68,7 +70,12 @@ export const toProduct = (dto: ProductDto): Product => ({
 export function toDeal(product: Product): Deal {
   const saving =
     product.oldPrice > product.price ? Math.round((product.oldPrice - product.price) * 100) / 100 : 0
-  return { ...product, saving, discount: saving ? (saving / product.oldPrice) * 100 : 0 }
+  return {
+    ...product,
+    saving,
+    discount: saving ? (saving / product.oldPrice) * 100 : 0,
+    unitPrice: unitPriceFor(product.price, product.unit),
+  }
 }
 
 /** Tailwind background for the discount badge: the deeper the cut, the hotter the colour. */

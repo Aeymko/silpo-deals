@@ -6,7 +6,12 @@ describe('productsUrl', () => {
   it('queries a store with pickup stock, promotions and the in-stock flag', () => {
     const url = new URL(
       productsUrl(
-        { branchId: DEFAULT_BRANCH_ID, promotions: ['cinotyzhyky', 'additional'], inStock: true },
+        {
+          mode: 'promo',
+          branchId: DEFAULT_BRANCH_ID,
+          promotions: ['cinotyzhyky', 'additional'],
+          inStock: true,
+        },
         200,
       ),
     )
@@ -20,11 +25,21 @@ describe('productsUrl', () => {
   })
 
   it('omits optional filters when they are not requested', () => {
-    const url = new URL(productsUrl({ branchId: ONLINE_BRANCH_ID, promotions: [], inStock: false }, 0))
+    const url = new URL(
+      productsUrl({ mode: 'promo', branchId: ONLINE_BRANCH_ID, promotions: [], inStock: false }, 0),
+    )
 
     expect(url.searchParams.get('deliveryType')).toBe('DeliveryHome')
     expect(url.searchParams.has('filters[promotion]')).toBe(false)
     expect(url.searchParams.has('inStock')).toBe(false)
+  })
+
+  it('asks for the whole assortment without the promotion requirement', () => {
+    const url = new URL(productsUrl({ mode: 'all', branchId: DEFAULT_BRANCH_ID, inStock: true }, 0))
+
+    // Leaving the flag out makes the API answer 400.
+    expect(url.searchParams.get('mustHavePromotion')).toBe('false')
+    expect(url.searchParams.has('filters[promotion]')).toBe(false)
   })
 })
 
